@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../providers/auth_provider.dart';
 import '../providers/events_provider.dart';
 import '../theme.dart';
+import 'event_detail.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -128,15 +129,28 @@ class ProfileScreen extends ConsumerWidget {
                           return ListTile(
                             contentPadding: const EdgeInsets.symmetric(vertical: 8),
                             title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                            subtitle: Text(
-                              e.status.toUpperCase(), 
-                              style: TextStyle(
-                                color: e.status == 'approved' ? AppColors.successGreen : 
-                                       e.status == 'rejected' ? AppColors.deadlineRed :
-                                       AppColors.organizerGold, 
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  e.status.toUpperCase(),
+                                  style: TextStyle(
+                                    color: e.status == 'approved' ? AppColors.successGreen :
+                                           e.status == 'rejected' ? AppColors.deadlineRed :
+                                           AppColors.organizerGold,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                if (e.status == 'rejected' && (e.rejectionReason?.trim().isNotEmpty ?? false))
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      'Reason: ${e.rejectionReason!.trim()}',
+                                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 12),
+                                    ),
+                                  ),
+                              ],
                             ),
                             trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                           );
@@ -156,7 +170,66 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   void _showSavedEvents(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Filter applied: Showing saved events')));
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.9,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scrollController) => Column(
+          children: [
+            const SizedBox(height: 12),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: 24),
+            Text('Saved Events', style: GoogleFonts.syne(fontSize: 24, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 24),
+            Expanded(
+              child: Consumer(
+                builder: (context, ref, _) {
+                  final savedAsync = ref.watch(savedEventIdsProvider);
+                  final eventsAsync = ref.watch(liveEventsProvider);
+
+                  final error = savedAsync.error ?? eventsAsync.error;
+                  if (error != null) return Center(child: Text('Error: $error'));
+
+                  final savedIds = savedAsync.valueOrNull;
+                  final events = eventsAsync.valueOrNull;
+                  if (savedIds == null || events == null) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  final saved = events.where((e) => savedIds.contains(e.id)).toList();
+                  if (saved.isEmpty) return const Center(child: Text('No saved events yet!'));
+
+                  return ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    itemCount: saved.length,
+                    itemBuilder: (context, index) {
+                      final e = saved[index];
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                        title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text(e.category, style: const TextStyle(fontSize: 12)),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => EventDetailScreen(event: e)),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _showSettings(BuildContext context) {

@@ -35,6 +35,16 @@ class AuthService {
     });
   }
 
+  // Live list of the event ids this user has bookmarked.
+  // userStream only reads the profile on auth changes, so this listens separately.
+  Stream<List<String>> savedEventIds(String uid) {
+    return _db
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .map((doc) => AppUser.fromFirestore(doc).savedEvents);
+  }
+
   Future<AppUser?> login(String email, String password) async {
     try {
       final credential = await _auth.signInWithEmailAndPassword(

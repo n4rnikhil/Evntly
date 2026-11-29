@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/event.dart';
 import '../providers/auth_provider.dart';
+import '../providers/events_provider.dart';
 import '../theme.dart';
 
 class EventDetailScreen extends ConsumerStatefulWidget {
@@ -55,8 +56,20 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     Share.share('Check out ${widget.event.title} on Evntly!\n\n${widget.event.description}');
   }
 
-  void _toggleSave(BuildContext context, WidgetRef ref) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Event saved to your profile!')));
+  Future<void> _toggleSave(bool isSaved) async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(eventServiceProvider).toggleSaveEvent(user.uid, widget.event.id, isSaved);
+      messenger.showSnackBar(SnackBar(
+        content: Text(isSaved ? 'Removed from saved events' : 'Event saved to your profile!'),
+      ));
+    } catch (e) {
+      debugPrint('Save event failed: $e');
+      messenger.showSnackBar(const SnackBar(content: Text('Could not update saved events')));
+    }
   }
 
   Future<void> _launchUrl(String url) async {
@@ -70,6 +83,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final savedIds = ref.watch(savedEventIdsProvider).valueOrNull;
+    final isSaved = savedIds?.contains(widget.event.id) ?? false;
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -96,8 +112,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 onPressed: () => _shareEvent(context),
               ),
               IconButton(
-                icon: const Icon(Icons.bookmark_border_rounded),
-                onPressed: () => _toggleSave(context, ref),
+                icon: Icon(isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
+                onPressed: savedIds == null ? null : () => _toggleSave(isSaved),
               ),
             ],
           ),

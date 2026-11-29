@@ -13,3 +13,9 @@ final authStateProvider = StreamProvider<AppUser?>((ref) {
 final currentUserProvider = Provider<AppUser?>((ref) {
   return ref.watch(authStateProvider).value;
 });
+
+final savedEventIdsProvider = StreamProvider<List<String>>((ref) {
+  final uid = ref.watch(currentUserProvider)?.uid;
+  if (uid == null) return Stream.value(const <String>[]);
+  return ref.watch(authServiceProvider).savedEventIds(uid);
+});
