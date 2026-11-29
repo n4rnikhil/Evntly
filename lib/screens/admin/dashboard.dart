@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:timeago/timeago.dart' as timeago;
 import '../../providers/events_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme.dart';
@@ -67,6 +68,15 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
     final liveAsync = ref.watch(liveEventsProvider);
     final totalUsersAsync = ref.watch(totalUsersProvider);
 
+    // Same 48 hour window as the event card badge, skipping closed registrations.
+    final now = DateTime.now();
+    final closingSoonCount = liveAsync.valueOrNull
+            ?.where((e) =>
+                e.registrationDeadline.isAfter(now) &&
+                e.registrationDeadline.difference(now).inHours < 48)
+            .length ??
+        0;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -87,18 +97,31 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
             children: [
               Expanded(child: _buildStatCard('Total Users', totalUsersAsync.value?.toString() ?? '0', AppColors.textSecondary)),
               const SizedBox(width: 16),
-              Expanded(child: _buildStatCard('Growth', '+5%', AppColors.organizerGold)),
+              Expanded(child: _buildStatCard('Closing Soon', closingSoonCount.toString(), AppColors.organizerGold)),
             ],
           ),
           
           const SizedBox(height: 40),
-          Text('Recent Activity', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text('Latest Submissions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
-          
-          _buildActivityItem('User submitted a new event', 'Just now'),
-          _buildActivityItem('Event was approved by Admin', '15 mins ago'),
-          _buildActivityItem('New student registered', '1 hour ago'),
-          
+
+          // pendingEvents is already sorted newest first
+          pendingAsync.when(
+            data: (pending) {
+              if (pending.isEmpty) {
+                return Text('Nothing waiting for review.', style: Theme.of(context).textTheme.bodyMedium);
+              }
+              return Column(
+                children: pending
+                    .take(3)
+                    .map((e) => _buildActivityItem(e.title, timeago.format(e.createdAt)))
+                    .toList(),
+              );
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, st) => Text('Error: $e'),
+          ),
+
           const SizedBox(height: 40),
           ElevatedButton.icon(
             onPressed: () => setState(() => _currentIndex = 1), // Go to Review Queue
