@@ -14,10 +14,18 @@ void main() async {
   // But for the sake of the project, I'm assuming it's all good.
   try {
     await Firebase.initializeApp();
-    await seedEvents(); // Just run this once!
-
   } catch (e) {
-    print('Firebase not initialized - make sure to add your config files! $e');
+    debugPrint('Firebase not initialized - make sure to add your config files! $e');
+  }
+
+  // Demo data is opt-in, so normal launches never overwrite live events:
+  // flutter run --dart-define=SEED_DATA=true
+  if (const bool.fromEnvironment('SEED_DATA')) {
+    try {
+      await seedEvents();
+    } catch (e) {
+      debugPrint('Seeding failed: $e');
+    }
   }
 
   runApp(

@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'models/event.dart';
 
 // Use this to populate your Firestore with some initial data.
-// Just call seedEvents() from your main.dart once.
+// Runs only when launched with --dart-define=SEED_DATA=true.
 Future<void> seedEvents() async {
   final db = FirebaseFirestore.instance;
   

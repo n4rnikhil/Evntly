@@ -64,19 +64,30 @@ class EventService {
 
   // Admin: Approve event
   Future<void> approveEvent(String eventId, String adminUid) async {
-    final doc = await _db.collection('pending_events').doc(eventId).get();
-    final eventData = doc.data() as Map<String, dynamic>;
-    
+    final pendingRef = _db.collection('pending_events').doc(eventId);
+    final eventData = (await pendingRef.get()).data();
+    if (eventData == null) {
+      throw StateError('Submission $eventId no longer exists');
+    }
+
+    // Both writes commit together, so an event can't end up
+    // marked approved without being published.
+    final batch = _db.batch();
+
     // Update status in pending
-    await _db.collection('pending_events').doc(eventId).update({
+    batch.update(pendingRef, {
       'status': 'approved',
       'reviewedBy': adminUid,
       'reviewedAt': FieldValue.serverTimestamp(),
     });
 
-    // Move to live events
-    eventData['status'] = 'approved';
-    await _db.collection('events').doc(eventId).set(eventData);
+    // Copy to live events
+    batch.set(_db.collection('events').doc(eventId), {
+      ...eventData,
+      'status': 'approved',
+    });
+
+    await batch.commit();
   }
 
   // Admin: Reject event
@@ -115,7 +126,9 @@ class EventService {
   // Admin: Delete event
   Future<void> deleteEvent(String eventId) async {
     // Delete from both collections to be safe
-    await _db.collection('events').doc(eventId).delete();
-    await _db.collection('pending_events').doc(eventId).delete();
+    final batch = _db.batch()
+      ..delete(_db.collection('events').doc(eventId))
+      ..delete(_db.collection('pending_events').doc(eventId));
+    await batch.commit();
   }
 }
