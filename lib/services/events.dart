@@ -119,8 +119,10 @@ class EventService {
         .collection('pending_events')
         .where('submittedBy', isEqualTo: userId)
         .snapshots()
+        // Newest first, sorted here so no composite index is needed.
         .map((snapshot) =>
-            snapshot.docs.map((doc) => Event.fromFirestore(doc)).toList());
+            snapshot.docs.map((doc) => Event.fromFirestore(doc)).toList()
+              ..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
   }
 
   // Admin: Delete event
