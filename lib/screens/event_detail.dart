@@ -53,7 +53,18 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   }
 
   void _shareEvent(BuildContext context) {
-    Share.share('Check out ${widget.event.title} on Evntly!\n\n${widget.event.description}');
+    final event = widget.event;
+    final format = DateFormat('MMM dd, yyyy, hh:mm a');
+
+    // Include enough detail to act on without opening the app.
+    Share.share(
+      'Check out ${event.title} on Evntly!\n\n'
+      'When: ${format.format(event.date)}\n'
+      'Where: ${event.location}\n'
+      'Register by: ${format.format(event.registrationDeadline)}\n'
+      'Link: ${event.registrationLink}\n\n'
+      '${event.description}',
+    );
   }
 
   Future<void> _toggleSave(bool isSaved) async {
