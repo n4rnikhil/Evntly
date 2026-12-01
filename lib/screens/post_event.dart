@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/events_provider.dart';
 import '../theme.dart';
 import '../providers/navigation_provider.dart';
+import '../utils/validators.dart';
 
 class PostEventScreen extends ConsumerStatefulWidget {
   const PostEventScreen({super.key});
@@ -75,8 +76,18 @@ class _PostEventScreenState extends ConsumerState<PostEventScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all required fields')),
+        const SnackBar(content: Text('Please check the highlighted fields')),
       );
+      return;
+    }
+
+    final scheduleError = validateSchedule(
+      eventDate: _eventDate,
+      deadline: _deadline,
+      now: DateTime.now(),
+    );
+    if (scheduleError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(scheduleError)));
       return;
     }
 
@@ -188,14 +199,14 @@ class _PostEventScreenState extends ConsumerState<PostEventScreen> {
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(hintText: 'Event Title'),
-                validator: (v) => v!.isEmpty ? 'Required' : null,
+                validator: validateRequired,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _descController,
                 decoration: const InputDecoration(hintText: 'Description'),
                 maxLines: 4,
-                validator: (v) => v!.isEmpty ? 'Required' : null,
+                validator: validateRequired,
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
@@ -210,13 +221,14 @@ class _PostEventScreenState extends ConsumerState<PostEventScreen> {
               TextFormField(
                 controller: _locationController,
                 decoration: const InputDecoration(hintText: 'Location'),
-                validator: (v) => v!.isEmpty ? 'Required' : null,
+                validator: validateRequired,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _linkController,
                 decoration: const InputDecoration(hintText: 'Registration Link'),
-                validator: (v) => v!.isEmpty ? 'Required' : null,
+                keyboardType: TextInputType.url,
+                validator: validateRegistrationLink,
               ),
               const SizedBox(height: 24),
               _buildDateTimePicker('Event Date & Time', _eventDate, () => _pickDate(true)),

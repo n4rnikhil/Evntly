@@ -40,6 +40,16 @@ class Event {
     required this.createdAt,
   });
 
+  bool isRegistrationClosed([DateTime? now]) =>
+      !registrationDeadline.isAfter(now ?? DateTime.now());
+
+  // Open, with less than 48 hours left to register.
+  bool isClosingSoon([DateTime? now]) {
+    final current = now ?? DateTime.now();
+    return !isRegistrationClosed(current) &&
+        registrationDeadline.difference(current).inHours < 48;
+  }
+
   factory Event.fromFirestore(DocumentSnapshot doc) {
     Map data = doc.data() as Map<String, dynamic>;
     return Event(

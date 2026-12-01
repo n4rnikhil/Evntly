@@ -40,5 +40,24 @@ void main() {
       expect(map['status'], 'pending');
       expect(map['submittedBy'], 'user-1');
     });
+
+    test('is closing soon only in the last 48 open hours', () {
+      final event = buildEvent();
+      DateTime before(Duration d) => deadline.subtract(d);
+
+      expect(event.isClosingSoon(before(const Duration(hours: 49))), isFalse);
+      expect(event.isClosingSoon(before(const Duration(hours: 47))), isTrue);
+      expect(event.isClosingSoon(before(const Duration(minutes: 1))), isTrue);
+    });
+
+    test('closes at the deadline and stops showing as closing soon', () {
+      final event = buildEvent();
+      final later = deadline.add(const Duration(days: 1));
+
+      expect(event.isRegistrationClosed(deadline.subtract(const Duration(seconds: 1))), isFalse);
+      expect(event.isRegistrationClosed(deadline), isTrue);
+      expect(event.isRegistrationClosed(later), isTrue);
+      expect(event.isClosingSoon(later), isFalse);
+    });
   });
 }

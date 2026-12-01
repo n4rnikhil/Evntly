@@ -49,17 +49,23 @@ class ManageEventsScreen extends ConsumerWidget {
   void _confirmDelete(BuildContext context, WidgetRef ref, String id, String title) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text('Delete Event?'),
         content: Text('Are you sure you want to delete "$title"? This cannot be undone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
           TextButton(
-            onPressed: () {
-              ref.read(eventServiceProvider).deleteEvent(id);
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Event deleted successfully')));
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              Navigator.pop(dialogContext);
+              try {
+                await ref.read(eventServiceProvider).deleteEvent(id);
+                messenger.showSnackBar(const SnackBar(content: Text('Event deleted successfully')));
+              } catch (e) {
+                debugPrint('Delete failed: $e');
+                messenger.showSnackBar(const SnackBar(content: Text('Could not delete event')));
+              }
             },
             child: const Text('Delete', style: TextStyle(color: AppColors.deadlineRed)),
           ),

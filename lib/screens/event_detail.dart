@@ -85,6 +85,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   Widget build(BuildContext context) {
     final savedIds = ref.watch(savedEventIdsProvider).valueOrNull;
     final isSaved = savedIds?.contains(widget.event.id) ?? false;
+    // Re-checked every second by the countdown timer.
+    final isClosed = widget.event.isRegistrationClosed();
 
     return Scaffold(
       body: CustomScrollView(
@@ -185,8 +187,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           border: Border(top: BorderSide(color: Colors.white.withOpacity(0.05))),
         ),
         child: ElevatedButton(
-          onPressed: () => _launchUrl(widget.event.registrationLink),
-          child: const Text('Register Now'),
+          onPressed: isClosed ? null : () => _launchUrl(widget.event.registrationLink),
+          child: Text(isClosed ? 'Registration Closed' : 'Register Now'),
         ),
       ).animate().slideY(begin: 1, end: 0, duration: 600.ms),
     );

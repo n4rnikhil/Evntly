@@ -36,7 +36,7 @@ class ReviewQueueScreen extends ConsumerWidget {
                         child: CachedNetworkImage(imageUrl: event.imageUrl, width: 60, height: 60, fit: BoxFit.cover),
                       ),
                       title: Text(event.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text('By ${event.organizerName}'),
+                      subtitle: Text('By ${event.organizerName ?? 'Unknown organizer'}'),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -49,7 +49,12 @@ class ReviewQueueScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 8),
                           ElevatedButton(
-                            onPressed: () => ref.read(eventServiceProvider).approveEvent(event.id, ref.read(currentUserProvider)!.uid),
+                            onPressed: () => _runReviewAction(
+                              context,
+                              () => ref.read(eventServiceProvider).approveEvent(event.id, ref.read(currentUserProvider)!.uid),
+                              success: 'Event approved',
+                              failure: 'Could not approve event',
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.successGreen,
                               minimumSize: const Size(100, 40),
@@ -71,24 +76,53 @@ class ReviewQueueScreen extends ConsumerWidget {
     );
   }
 
+  // The card leaves the list as soon as the write starts,
+  // so grab the messenger before awaiting.
+  Future<void> _runReviewAction(
+    BuildContext context,
+    Future<void> Function() action, {
+    required String success,
+    required String failure,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await action();
+      messenger.showSnackBar(SnackBar(content: Text(success)));
+    } catch (e) {
+      debugPrint('$failure: $e');
+      messenger.showSnackBar(SnackBar(content: Text(failure)));
+    }
+  }
+
   void _showRejectDialog(BuildContext context, WidgetRef ref, String eventId) {
     final reasonController = TextEditingController();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Reject Event'),
         content: TextField(
           controller: reasonController,
           decoration: const InputDecoration(hintText: 'Enter reason...'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () {
-              ref.read(eventServiceProvider).rejectEvent(eventId, reasonController.text);
-              Navigator.pop(context);
-            },
-            child: const Text('Confirm Reject'),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          // Disabled until a reason is typed, since the submitter sees it.
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: reasonController,
+            builder: (_, value, __) => TextButton(
+              onPressed: value.text.trim().isEmpty
+                  ? null
+                  : () {
+                      Navigator.pop(dialogContext);
+                      _runReviewAction(
+                        context,
+                        () => ref.read(eventServiceProvider).rejectEvent(eventId, value.text.trim()),
+                        success: 'Event rejected',
+                        failure: 'Could not reject event',
+                      );
+                    },
+              child: const Text('Confirm Reject'),
+            ),
           ),
         ],
       ),

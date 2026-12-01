@@ -68,14 +68,10 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
     final liveAsync = ref.watch(liveEventsProvider);
     final totalUsersAsync = ref.watch(totalUsersProvider);
 
-    // Same 48 hour window as the event card badge, skipping closed registrations.
+    // Same rule as the event card badge.
     final now = DateTime.now();
-    final closingSoonCount = liveAsync.valueOrNull
-            ?.where((e) =>
-                e.registrationDeadline.isAfter(now) &&
-                e.registrationDeadline.difference(now).inHours < 48)
-            .length ??
-        0;
+    final closingSoonCount =
+        liveAsync.valueOrNull?.where((e) => e.isClosingSoon(now)).length ?? 0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),

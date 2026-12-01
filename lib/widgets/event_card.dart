@@ -18,7 +18,7 @@ class EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isClosingSoon = event.registrationDeadline.difference(DateTime.now()).inHours < 48;
+    final bool isClosingSoon = event.isClosingSoon();
 
     return GestureDetector(
       onTap: onTap,
