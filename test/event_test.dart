@@ -41,6 +41,15 @@ void main() {
       expect(map['submittedBy'], 'user-1');
     });
 
+    test('search matches title and location, ignoring case and extra spaces', () {
+      final event = buildEvent();
+
+      expect(event.matchesQuery('hacksrm'), isTrue);
+      expect(event.matchesQuery('  MAIN campus '), isTrue);
+      expect(event.matchesQuery(''), isTrue);
+      expect(event.matchesQuery('robotics'), isFalse);
+    });
+
     test('is closing soon only in the last 48 open hours', () {
       final event = buildEvent();
       DateTime before(Duration d) => deadline.subtract(d);

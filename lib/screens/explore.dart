@@ -84,7 +84,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               child: eventsAsync.when(
                 data: (events) {
                   final filtered = events.where((e) {
-                    final matchesSearch = e.title.toLowerCase().contains(_searchQuery.toLowerCase());
+                    final matchesSearch = e.matchesQuery(_searchQuery);
                     final matchesCat = _selectedCategory == 'All' || e.category == _selectedCategory;
                     return matchesSearch && matchesCat;
                   }).toList();

@@ -50,6 +50,14 @@ class Event {
         registrationDeadline.difference(current).inHours < 48;
   }
 
+  // Case-insensitive search over title, organizer (club) and location.
+  bool matchesQuery(String query) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return true;
+    return [title, organizerName ?? '', location]
+        .any((field) => field.toLowerCase().contains(needle));
+  }
+
   factory Event.fromFirestore(DocumentSnapshot doc) {
     Map data = doc.data() as Map<String, dynamic>;
     return Event(
