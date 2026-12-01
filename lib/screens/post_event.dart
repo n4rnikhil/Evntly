@@ -8,6 +8,7 @@ import '../providers/events_provider.dart';
 import '../theme.dart';
 import '../providers/navigation_provider.dart';
 import '../utils/validators.dart';
+import '../utils/categories.dart';
 
 class PostEventScreen extends ConsumerStatefulWidget {
   const PostEventScreen({super.key});
@@ -211,7 +212,7 @@ class _PostEventScreenState extends ConsumerState<PostEventScreen> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 value: _selectedCategory,
-                items: ['Hackathons', 'AI & ML', 'Web Dev', 'Design', 'Other'].map((c) {
+                items: eventCategories.map((c) {
                   return DropdownMenuItem(value: c, child: Text(c));
                 }).toList(),
                 onChanged: (v) => setState(() => _selectedCategory = v!),

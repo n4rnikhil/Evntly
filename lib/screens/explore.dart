@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/events_provider.dart';
 import '../widgets/event_card.dart';
 import '../theme.dart';
+import '../utils/categories.dart';
 import 'event_detail.dart';
 
 class ExploreScreen extends ConsumerStatefulWidget {
@@ -16,7 +17,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   String _searchQuery = '';
   String _selectedCategory = 'All';
 
-  final List<String> _categories = ['All', 'Hackathons', 'AI & ML', 'Web Dev', 'Design', 'Cultural', 'Sports'];
+  static const List<String> _categories = ['All', ...eventCategories];
 
   @override
   Widget build(BuildContext context) {
